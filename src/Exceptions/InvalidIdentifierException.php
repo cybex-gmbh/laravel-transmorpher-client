@@ -8,7 +8,7 @@ use Transmorpher\HasTransmorpherMediaInterface;
 
 class InvalidIdentifierException extends Exception
 {
-    public function __construct(HasTransmorpherMediaInterface $model, string $mediaName, $code = 0, Throwable $previous = null)
+    public function __construct(HasTransmorpherMediaInterface $model, string $mediaName, $code = 0, ?Throwable $previous = null)
     {
         parent::__construct(
             sprintf(
