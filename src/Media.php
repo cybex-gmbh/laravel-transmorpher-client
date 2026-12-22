@@ -369,7 +369,13 @@ abstract class Media
      */
     public function extractResponseForClient(Response $responseFromServer): array
     {
-        return $this->generateResponseForClient(json_decode($responseFromServer->body(), true), $responseFromServer->status());
+        $body = json_decode($responseFromServer->body(), true);
+
+        if (!is_array($body)) {
+            $body = ['message' => $responseFromServer->body()];
+        }
+
+        return $this->generateResponseForClient($body, $responseFromServer->status());
     }
 
     /**

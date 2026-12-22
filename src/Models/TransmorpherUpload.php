@@ -73,7 +73,7 @@ class TransmorpherUpload extends Model
         if ($response['state'] !== UploadState::ERROR->value) {
             $transmorpher->updateAfterSuccessfulUpload($response, $this);
         } else {
-            $this->update(['state' => $response['state'], 'message' => $response['message']]);
+            $this->update(['state' => $response['state'], 'message' => mb_substr($response['message'], 0, 255)]);
 
             // If we receive 404, it means the upload token has expired or the upload was overwritten.
             // If we receive 0, it means the upload was canceled manually by the user.

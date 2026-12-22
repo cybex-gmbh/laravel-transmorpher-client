@@ -7,6 +7,7 @@ enum ClientErrorResponse: int
     case NO_CONNECTION = -1;
     case NOT_AUTHENTICATED = 401;
     case NOT_FOUND = 404;
+    case REQUEST_TIMEOUT = 408;
     case SERVER_ERROR = 500;
     case VALIDATION_ERROR = 422;
 
@@ -29,6 +30,7 @@ enum ClientErrorResponse: int
         $response['clientMessage'] = match ($this) {
             self::NO_CONNECTION => trans('transmorpher::errors.no_server_connection'),
             self::NOT_FOUND => trans('transmorpher::errors.upload_canceled_or_took_too_long'),
+            self::REQUEST_TIMEOUT => trans('transmorpher::errors.upload_timed_out'),
             self::SERVER_ERROR => trans('transmorpher::errors.server_error'),
             self::NOT_AUTHENTICATED,
             self::VALIDATION_ERROR => $body['message'],

@@ -3102,6 +3102,7 @@ function createDropzone(_ref) {
   var medium = (0,_state_js__WEBPACK_IMPORTED_MODULE_1__.getMedium)({
     transmorpherIdentifier: transmorpherIdentifier
   });
+  var timedOut = false;
   var dz = new dropzone__WEBPACK_IMPORTED_MODULE_0__["default"]("#dz-".concat(transmorpherIdentifier), _objectSpread(_objectSpread({
     url: 'placeholder',
     // URL is set dynamically for each chunk.
@@ -3119,6 +3120,7 @@ function createDropzone(_ref) {
     dictDefaultMessage: medium.translations.drop_files_to_upload,
     dictFileTooBig: medium.translations.max_file_size_exceeded,
     dictInvalidFileType: medium.translations.invalid_file_type,
+    dictResponseError: 'The server did not respond with a valid message. This might be due to a network error, CORS issues or an empty body. Status code: {{statusCode}}.',
     createImageThumbnails: false
   }, _state_js__WEBPACK_IMPORTED_MODULE_1__.state.uploadHandler.getDropzoneOptions({
     transmorpherMedium: medium
@@ -3313,6 +3315,7 @@ function createDropzone(_ref) {
       handleUploadResponse({
         file: file,
         response: response,
+        timedOut: timedOut,
         transmorpherIdentifier: transmorpherIdentifier,
         uploadToken: this.options.uploadToken
       });
@@ -3324,7 +3327,7 @@ function createDropzone(_ref) {
   dz.submitRequest = /*#__PURE__*/function () {
     var _ref3 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(xhr, formData, files) {
       var _file$upload, _chunk$dataBlock$chun, _chunk$dataBlock;
-      var file, chunk, chunkIndex, chunkUploadUrl;
+      var file, chunk, chunkIndex, chunkUploadUrl, originalTimeoutHandler;
       return _regenerator().w(function (_context5) {
         while (1) switch (_context5.n) {
           case 0:
@@ -3349,6 +3352,12 @@ function createDropzone(_ref) {
           case 2:
             xhr.open(this.options.method, chunkUploadUrl);
             xhr.setRequestHeader('Accept', 'application/json');
+            timedOut = false;
+            originalTimeoutHandler = xhr.ontimeout;
+            xhr.ontimeout = function (event) {
+              timedOut = true;
+              originalTimeoutHandler.call(this, event);
+            };
             return _context5.a(2, originalSubmitRequest(xhr, formData, files));
         }
       }, _callee5, this);
@@ -3398,11 +3407,11 @@ function handleUploadResponse(_x8) {
 }
 function _handleUploadResponse() {
   _handleUploadResponse = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7(_ref5) {
-    var file, response, transmorpherIdentifier, uploadToken, uploadResult, _response$httpCode, _file$xhr2, dropzone;
+    var file, response, _ref5$timedOut, timedOut, transmorpherIdentifier, uploadToken, uploadResult, _response$httpCode, _response, _file$xhr2, httpCode, dropzone;
     return _regenerator().w(function (_context7) {
       while (1) switch (_context7.n) {
         case 0:
-          file = _ref5.file, response = _ref5.response, transmorpherIdentifier = _ref5.transmorpherIdentifier, uploadToken = _ref5.uploadToken;
+          file = _ref5.file, response = _ref5.response, _ref5$timedOut = _ref5.timedOut, timedOut = _ref5$timedOut === void 0 ? false : _ref5$timedOut, transmorpherIdentifier = _ref5.transmorpherIdentifier, uploadToken = _ref5.uploadToken;
           (0,_state_js__WEBPACK_IMPORTED_MODULE_1__.clearStatusPolling)({
             transmorpherIdentifier: transmorpherIdentifier
           });
@@ -3411,11 +3420,20 @@ function _handleUploadResponse() {
             _context7.n = 2;
             break;
           }
+          httpCode = (_response$httpCode = (_response = response) === null || _response === void 0 ? void 0 : _response.httpCode) !== null && _response$httpCode !== void 0 ? _response$httpCode : (_file$xhr2 = file.xhr) === null || _file$xhr2 === void 0 ? void 0 : _file$xhr2.status; // If we receive a string, the upload failed in Dropzone upload handling. E.g. S3 CORS error or timeouts.
+          // The HTTP code for these cases may be 0, which would not abort ongoing uploads.
+          if (typeof response === 'string') {
+            httpCode = timedOut ? 408 : httpCode === 0 ? 500 : httpCode;
+            response = {
+              state: 'error',
+              message: response
+            };
+          }
           _context7.n = 1;
           return (0,_api_js__WEBPACK_IMPORTED_MODULE_2__.storeUploadResponse)({
             uploadToken: uploadToken,
             response: response,
-            httpCode: (_response$httpCode = response === null || response === void 0 ? void 0 : response.httpCode) !== null && _response$httpCode !== void 0 ? _response$httpCode : (_file$xhr2 = file.xhr) === null || _file$xhr2 === void 0 ? void 0 : _file$xhr2.status
+            httpCode: httpCode
           });
         case 1:
           uploadResult = _context7.v;
