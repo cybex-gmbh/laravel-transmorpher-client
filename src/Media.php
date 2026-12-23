@@ -124,6 +124,7 @@ abstract class Media
         $transmorpherUpload = $this->transmorpherMedia->TransmorpherUploads()->whereToken($tokenResponse['upload_token'])->first();
 
         $chunkSize = $this->getChunkSize();
+        $chunkTimeoutSeconds = $this->getChunkTimeoutSeconds();
         $chunkNumber = 1;
         $totalChunks = ceil(fstat($fileHandle)['size'] / $chunkSize);
 
@@ -139,8 +140,9 @@ abstract class Media
                 $url = str_replace(TransmorpherApi::WEB->getUrl(), TransmorpherApi::S2S->getUrl(), $responseForClient['url']);
                 $chunk = fread($fileHandle, $chunkSize);
                 $responseFromServer = match ($uploadHandlerResponse['uploadHandler']) {
-                    's3-multi-part' => Http::withBody($chunk)->put($url),
+                    's3-multi-part' => Http::withBody($chunk)->timeout($chunkTimeoutSeconds)->put($url),
                     default => $this->configureApiRequest()
+                        ->timeout($chunkTimeoutSeconds)
                         ->attach('file', $chunk, $fileName)
                         ->put($url, [
                             'identifier' => $this->getIdentifier(),
@@ -444,6 +446,16 @@ abstract class Media
     public function getChunkSize(): int
     {
         return config('transmorpher.upload.chunk_size');
+    }
+
+    /**
+     * Get the configured chunk timeout in seconds for chunked uploads.
+     *
+     * @return int
+     */
+    public function getChunkTimeoutSeconds(): int
+    {
+        return config('transmorpher.upload.chunk_timeout_seconds');
     }
 
     /**

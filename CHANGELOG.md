@@ -1,8 +1,13 @@
 # Release Notes
 
-## [v0.6.1](https://github.com/cybex-gmbh/laravel-transmorpher-client/compare/v0.6.0...v0.6.1)
+## [v0.7.0](https://github.com/cybex-gmbh/laravel-transmorpher-client/compare/v0.6.0...v0.7.0)
+
+- Increased chunk upload timeout to 120 seconds
+
+### Features
 
 - Added an error message for timed out uploads
+- Added the possibility to configure the timeout for each uploaded chunk via the `TRANSMORPHER_UPLOAD_CHUNK_TIMEOUT_SECONDS` environment variable
 
 ### Fixes
 

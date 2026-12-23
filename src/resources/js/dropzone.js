@@ -20,7 +20,8 @@ export function createDropzone({transmorpherIdentifier}) {
         chunkSize: medium.chunkSize,
         maxFilesize: medium.maxFilesize,
         maxThumbnailFilesize: medium.maxThumbnailFilesize,
-        timeout: 60000,
+        // Timeout is in milliseconds.
+        timeout: medium.chunkTimeoutSeconds * 1000,
         uploadMultiple: false,
         paramName: 'file',
         uploadToken: null,
