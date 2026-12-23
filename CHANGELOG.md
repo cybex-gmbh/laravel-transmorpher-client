@@ -1,5 +1,14 @@
 # Release Notes
 
+## [v0.6.1](https://github.com/cybex-gmbh/laravel-transmorpher-client/compare/v0.6.0...v0.6.1)
+
+- Added an error message for timed out uploads
+
+### Fixes
+
+- Fixed an issue where error messages received from S3 would lead to a crash
+- Fixed an issue where error messages produced by Dropzone, e.g. timeouts, would lead to a crash
+
 ## [v0.6.0](https://github.com/cybex-gmbh/laravel-transmorpher-client/compare/v0.5.1...v0.6.0)
 
 > [!WARNING]
