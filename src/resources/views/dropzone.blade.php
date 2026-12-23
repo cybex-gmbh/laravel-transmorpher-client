@@ -122,6 +122,7 @@
                 webUploadUrl: '{{ $media->getWebUploadUrl() }}',
                 mediaType: '{{ $media->type->value }}',
                 chunkSize: {{ $media->getChunkSize() }},
+                chunkTimeoutSeconds: {{ $media->getChunkTimeoutSeconds() }},
                 maxFilesize: {{ $media->getMaxFileSize() }},
                 maxThumbnailFilesize: {{ $media->getMaxFileSize() }},
                 isProcessing: @json($isProcessing),

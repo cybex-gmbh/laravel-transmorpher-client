@@ -9,6 +9,7 @@ import {updateVersionInformation} from './versions.js';
 export function createDropzone({transmorpherIdentifier}) {
     Dropzone.autoDiscover = false;
     const medium = getMedium({transmorpherIdentifier});
+    let timedOut = false;
 
     const dz = new Dropzone(`#dz-${transmorpherIdentifier}`, {
         url: 'placeholder', // URL is set dynamically for each chunk.
@@ -19,13 +20,15 @@ export function createDropzone({transmorpherIdentifier}) {
         chunkSize: medium.chunkSize,
         maxFilesize: medium.maxFilesize,
         maxThumbnailFilesize: medium.maxThumbnailFilesize,
-        timeout: 60000,
+        // Timeout is in milliseconds.
+        timeout: medium.chunkTimeoutSeconds * 1000,
         uploadMultiple: false,
         paramName: 'file',
         uploadToken: null,
         dictDefaultMessage: medium.translations.drop_files_to_upload,
         dictFileTooBig: medium.translations.max_file_size_exceeded,
         dictInvalidFileType: medium.translations.invalid_file_type,
+        dictResponseError: 'The server did not respond with a valid message. This might be due to a network error, CORS issues or an empty body. Status code: {{statusCode}}.',
         createImageThumbnails: false,
         ...state.uploadHandler.getDropzoneOptions({transmorpherMedium: medium}),
         init: function () {
@@ -118,7 +121,13 @@ export function createDropzone({transmorpherIdentifier}) {
             this.element.classList.remove('is-completing-upload');
         },
         error: function (file, response) {
-            handleUploadResponse({file, response, transmorpherIdentifier, uploadToken: this.options.uploadToken});
+            handleUploadResponse({
+                file,
+                response,
+                timedOut,
+                transmorpherIdentifier,
+                uploadToken: this.options.uploadToken,
+            });
         },
     });
 
@@ -138,6 +147,14 @@ export function createDropzone({transmorpherIdentifier}) {
 
         xhr.open(this.options.method, chunkUploadUrl);
         xhr.setRequestHeader('Accept', 'application/json');
+
+        timedOut = false;
+        const originalTimeoutHandler = xhr.ontimeout;
+
+        xhr.ontimeout = function (event) {
+            timedOut = true;
+            originalTimeoutHandler.call(this, event);
+        };
 
         return originalSubmitRequest(xhr, formData, files);
     };
@@ -160,16 +177,28 @@ async function reserveUploadSlot({transmorpherIdentifier, done}) {
     done();
 }
 
-async function handleUploadResponse({file, response, transmorpherIdentifier, uploadToken}) {
+async function handleUploadResponse({file, response, timedOut = false, transmorpherIdentifier, uploadToken}) {
     clearStatusPolling({transmorpherIdentifier});
 
     let uploadResult = response;
 
     if (uploadToken) {
+        let httpCode = response?.httpCode ?? file.xhr?.status;
+
+        // If we receive a string, the upload failed in Dropzone upload handling. E.g. S3 CORS error or timeouts.
+        // The HTTP code for these cases may be 0, which would not abort ongoing uploads.
+        if (typeof response === 'string') {
+            httpCode = timedOut ? 408 : (httpCode === 0 ? 500 : httpCode);
+            response = {
+                state: 'error',
+                message: response
+            };
+        }
+
         uploadResult = await storeUploadResponse({
             uploadToken,
             response,
-            httpCode: response?.httpCode ?? file.xhr?.status,
+            httpCode
         });
     }
 
